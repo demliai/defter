@@ -1,15 +1,18 @@
-# Defter · ikinci beyin kurulumu (Windows PowerShell)
+# Defter - ikinci beyin kurulumu (Windows PowerShell)
 #   Kur:       irm https://demliai.github.io/defter/kur.ps1 | iex
-#   Güncelle:  $env:DEFTER_KIP='guncelle'; irm https://demliai.github.io/defter/kur.ps1 | iex
-# Ortam: DEFTER_HEDEF (varsayılan %USERPROFILE%\ikinci-beyin), DEFTER_KAYNAK (yerel depo; test için)
+#   Guncelle:  $env:DEFTER_KIP='guncelle'; irm https://demliai.github.io/defter/kur.ps1 | iex
+# Ortam: DEFTER_HEDEF (varsayilan %USERPROFILE%\ikinci-beyin), DEFTER_KAYNAK (yerel depo; test icin)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+# Dosya bilerek yalniz ASCII: Windows PowerShell 5.1 BOM'suz UTF-8'i yerel kod sayfasiyla okur.
+# Turkce harfler \uXXXX kacislariyla yazilir ve U ile cozulur.
+function U([string]$s) { [regex]::Unescape($s) }
 
 function Kur-Defter {
   param([string]$Kip = $env:DEFTER_KIP)
   $depo  = 'https://github.com/demliai/defter/archive/refs/heads/main.zip'
   $hedef = if ($env:DEFTER_HEDEF) { $env:DEFTER_HEDEF } else { Join-Path $HOME 'ikinci-beyin' }
-  $guncelle = $Kip -in @('guncelle', '--guncelle', 'güncelle')
+  $guncelle = $Kip -in @('guncelle', '--guncelle', (U 'g\u00fcncelle'))
 
   $gecici = Join-Path ([IO.Path]::GetTempPath()) ("defter-" + [guid]::NewGuid())
   New-Item -ItemType Directory -Path $gecici | Out-Null
@@ -39,26 +42,26 @@ function Kur-Defter {
         $h = Join-Path $hedef $f
         if (-not (Test-Path $h)) { Copy-Item (Join-Path $kaynak $f) $h }
       }
-      Write-Host "✓ Defter güncellendi: $hedef" -ForegroundColor Green
-      Write-Host "  Notlarına, hafızana ve projelerine dokunulmadı."
+      Write-Host ((U "\u2713 Defter g\u00fcncellendi: ") + $hedef) -ForegroundColor Green
+      Write-Host (U "  Notlar\u0131na, haf\u0131zana ve projelerine dokunulmad\u0131.")
       return
     }
 
     if (Test-Path $hedef) {
-      Write-Host "! $hedef zaten var. Notların silinmesin diye üzerine yazmadım." -ForegroundColor Yellow
-      Write-Host "  Güncellemek için:  `$env:DEFTER_KIP='guncelle'; irm https://demliai.github.io/defter/kur.ps1 | iex"
+      Write-Host ("! " + $hedef + (U " zaten var. Notlar\u0131n silinmesin diye \u00fczerine yazmad\u0131m.")) -ForegroundColor Yellow
+      Write-Host (U "  G\u00fcncellemek i\u00e7in:  `$env:DEFTER_KIP='guncelle'; irm https://demliai.github.io/defter/kur.ps1 | iex")
       return
     }
 
     New-Item -ItemType Directory -Path $hedef | Out-Null
     Get-ChildItem -Force $kaynak | Copy-Item -Recurse -Force -Destination $hedef
-    Write-Host "✓ Kasa hazır: $hedef" -ForegroundColor Green
+    Write-Host ((U "\u2713 Kasa haz\u0131r: ") + $hedef) -ForegroundColor Green
 
     if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
-      Write-Host "! Claude Code bulunamadı. Önce kur:  irm https://claude.ai/install.ps1 | iex" -ForegroundColor Yellow
+      Write-Host (U "! Claude Code bulunamad\u0131. \u00d6nce kur:  irm https://claude.ai/install.ps1 | iex") -ForegroundColor Yellow
     }
     Write-Host ""
-    Write-Host "Sıradaki adım: klasöre gir ve Claude'u aç."
+    Write-Host (U "S\u0131radaki ad\u0131m: klas\u00f6re gir ve Claude'u a\u00e7.")
     Write-Host ""
     Write-Host "  cd `"$hedef`"; claude"
     Write-Host ""
